@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="自定义片头文字、配色和音频，在浏览器本地自动卡点、实时预览并下载视频。"
+    />
+    <title>IntroKit · 片头编辑器</title>
+    <link rel="icon" type="image/svg+xml" href="./mark.svg" />
+    <link rel="stylesheet" href="./studio.css" />
+    <script type="module" src="./studio.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap navbar">
+        <div class="brand"><img src="./mark.svg" alt="" width="35" height="32" />IntroKit</div>
+        <span class="navtitle">片头编辑器</span>
+        <div class="actions">
+          <a
+            class="repo"
+            href="https://github.com/xingzihai/github"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="在 GitHub 打开源码"
+          >
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+              <path
+                d="M12 .8a11.5 11.5 0 0 0-3.64 22.4c.57.1.78-.24.78-.55v-2.14c-3.19.69-3.86-1.36-3.86-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.15.08 1.76 1.18 1.76 1.18 1.03 1.76 2.69 1.25 3.35.96.1-.75.4-1.25.73-1.54-2.54-.29-5.22-1.27-5.22-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .96-.31 3.16 1.17a10.9 10.9 0 0 1 5.76 0c2.2-1.48 3.16-1.17 3.16-1.17.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.42-2.69 5.38-5.24 5.67.41.35.78 1.05.78 2.12v3.16c0 .31.21.66.79.55A11.5 11.5 0 0 0 12 .8Z"
+              />
+            </svg>
+            <span>GitHub</span><i data-icon="external"></i>
+          </a>
+          <button id="download" class="primary" disabled><i data-icon="download"></i>下载视频</button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <div class="editor">
+        <div class="workspace">
+          <section class="player panel" id="player" aria-label="片头预览">
+            <div class="screen" id="screen">
+              <canvas width="1920" height="1080" id="preview" aria-label="动画预览"></canvas>
+              <div class="corners" aria-hidden="true"><b></b><b></b><b></b><b></b></div>
+              <input type="range" id="seek" min="0" max="1" step="any" value="0" aria-label="预览进度" />
+            </div>
+            <div class="transport">
+              <div class="clock">
+                <time id="current">00:00.00</time><span>/</span><time id="duration">00:03.40</time>
+              </div>
+              <div class="playgroup">
+                <button
+                  id="start"
+                  class="tool"
+                  data-icon="start"
+                  title="回到开头"
+                  aria-label="回到开头"
+                ></button>
+                <button
+                  id="play"
+                  class="tool circle"
+                  data-icon="play"
+                  title="播放（空格）"
+                  aria-label="播放"
+                  disabled
+                ></button>
+                <button id="end" class="tool" data-icon="end" title="跳到结尾" aria-label="跳到结尾"></button>
+              </div>
+              <div class="viewgroup">
+                <button
+                  id="loop"
+                  class="tool"
+                  data-icon="loop"
+                  title="循环播放"
+                  aria-label="循环播放"
+                  aria-pressed="false"
+                ></button>
+                <button
+                  id="mute"
+                  class="tool"
+                  data-icon="volume"
+                  title="预览静音"
+                  aria-label="预览静音"
+                  aria-pressed="false"
+                ></button>
+                <button
+                  id="full"
+                  class="tool"
+                  data-icon="expand"
+                  title="全屏预览"
+                  aria-label="全屏预览"
+                ></button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel timeline" aria-label="音频时间轴">
+            <div class="section-top">
+              <h2><i data-icon="wave"></i>音频时间轴</h2>
+              <label class="toggle"
+                ><i data-icon="bolt"></i>自动卡点<input type="checkbox" id="sync" role="switch" checked
+              /></label>
+            </div>
+            <div
+              class="track"
+              id="track"
+              role="slider"
+              aria-label="拖动定位音频"
+              aria-valuemin="0"
+              aria-valuemax="3.4"
+              aria-valuenow="0"
+              tabindex="0"
+            >
+              <canvas id="waveform"></canvas>
+              <div id="head"></div>
+            </div>
+            <div class="trim" id="trim" hidden>
+              <label for="offset">片段起点</label>
+              <input type="range" min="0" step=".01" id="offset" value="0" />
+              <output id="offsetValue" for="offset">0.00s</output>
+              <label for="length">时长</label>
+              <input
+                type="number"
+                min="0.5"
+                max="30"
+                step=".1"
+                id="length"
+                value="3.4"
+                aria-label="选段时长（秒）"
+              /><span>秒</span>
+            </div>
+          </section>
+        </div>
+        <aside class="panel inspector" aria-label="片头设置">
+          <section class="style-settings">
+            <div class="section-top">
+              <h2><i data-icon="type"></i>文字与样式</h2>
+              <button class="quiet" id="reset" title="恢复所有默认设置"><i data-icon="reset"></i>重置</button>
+            </div>
+            <div class="pair">
+              <label class="field"
+                >左侧文字<input
+                  type="text"
+                  id="left"
+                  value="Git"
+                  autocomplete="off"
+                  maxlength="32"
+                  placeholder="左侧文字"
+              /></label>
+              <label class="field"
+                >右侧文字<input
+                  type="text"
+                  id="right"
+                  value="Hub"
+                  autocomplete="off"
+                  maxlength="32"
+                  placeholder="右侧文字"
+              /></label>
+            </div>
+            <div class="subtitle">
+              <div class="section-top">
+                <label for="subtitle">副标题</label>
+                <input type="checkbox" role="switch" id="subEnabled" aria-label="显示副标题" checked />
+              </div>
+              <input
+                id="subtitle"
+                type="text"
+                value="community"
+                autocomplete="off"
+                maxlength="60"
+                placeholder="选填"
+              />
+            </div>
+            <div class="palette">
+              <div class="section-top">
+                <span>主题色</span><output for="customColor" id="hex">#FF9900</output>
+              </div>
+              <div class="swatches" id="swatches">
+                <label class="color-picker" title="自定义主题色">
+                  <input type="color" value="#ff9900" id="customColor" aria-label="自定义主题色" /><i
+                    data-icon="picker"
+                  ></i>
+                </label>
+              </div>
+            </div>
+          </section>
+          <section class="audio-settings">
+            <h2><i data-icon="music"></i>音频素材</h2>
+            <div class="file">
+              <div class="fileicon"><i data-icon="wave"></i></div>
+              <span id="trackname">默认鼓点</span>
+              <span id="filetime">3.40s</span>
+              <button
+                class="tool"
+                id="restore"
+                hidden
+                title="移除音频，恢复默认鼓点"
+                aria-label="恢复默认鼓点"
+                data-icon="close"
+              ></button>
+              <i id="check" data-icon="check"></i>
+            </div>
+            <button id="drop">
+              <i data-icon="upload"></i>
+              <span><strong>点击上传</strong> 或拖拽音频到这里</span>
+              <small>MP3、WAV、M4A、FLAC</small>
+            </button>
+            <input id="file" type="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.aac" hidden />
+          </section>
+          <section class="export-settings">
+            <div class="section-top">
+              <h2><i data-icon="sliders"></i>导出设置</h2>
+              <span id="format" class="format">MP4</span>
+            </div>
+            <div class="pair">
+              <label class="field"
+                >分辨率<select id="quality">
+                  <option value="1080">1080p</option>
+                  <option value="720">720p</option>
+                  <option value="480">480p</option>
+                </select></label
+              >
+              <label class="field"
+                >帧率<select id="fps">
+                  <option value="60">60 FPS</option>
+                  <option value="30">30 FPS</option>
+                  <option value="24">24 FPS</option>
+                </select></label
+              >
+            </div>
+          </section>
+        </aside>
+      </div>
+      <footer>
+        <span><i data-icon="lock"></i>音频和视频仅在浏览器本地处理</span
+        ><span class="shortcut"><kbd>Space</kbd> 播放 / 暂停</span>
+      </footer>
+    </main>
+
+    <dialog id="export" aria-labelledby="exportTitle">
+      <h2 id="exportTitle"><i data-icon="film"></i>正在生成视频</h2>
+      <div class="progressrow"><span id="details"></span><span id="percentage"></span></div>
+      <progress id="progress" max="1" value="0"></progress>
+      <div class="dialogactions">
+        <button id="cancel">取消</button><a class="primary" id="save" hidden download>再次下载</a>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>
