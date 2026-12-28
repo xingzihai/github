@@ -1,0 +1,10 @@
+.sound/
+__pycache__/
+*.py[cod]
+.venv/
+render/
+GitHub-Intro.zip
+.DS_Store
+.aws/
+.agents/
+.codex/
